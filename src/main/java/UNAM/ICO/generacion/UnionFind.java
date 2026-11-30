@@ -1,4 +1,4 @@
-package generacion;
+package UNAM.ICO.generacion;
 
 /**
  * Estructura Union-Find (conjuntos disjuntos) con compresión de caminos

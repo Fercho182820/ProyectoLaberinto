@@ -1,5 +1,6 @@
-package generacion;
+package UNAM.ICO.generacion;
 
+import UNAM.ICO.representacion.MatrizLaberinto;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -12,22 +13,24 @@ import java.util.Random;
  * vecinas es una arista con un peso aleatorio. Kruskal recorre las aristas de
  * menor a mayor peso y abre la pared entre dos celdas solo si pertenecen a
  * conjuntos distintos (Union-Find); el resultado es un árbol de expansión
- * (laberinto perfecto: un único camino entre cualquier par de celdas).
+ * (laberinto perfecto: un único camino entre cualquier par de celdas), por lo
+ * que el laberinto siempre es conexo y por tanto siempre tiene solución.
  *
  * Después se abren algunas paredes extra para crear ciclos (caminos
- * alternativos), que es lo que hace interesante comparar BFS, Dijkstra y A*.
+ * alternativos), que es lo que hace interesante comparar BFS y Dijkstra.
  *
  * La matriz resultante mide (2R+1) x (2C+1): las celdas lógicas quedan en las
  * posiciones impares y las paredes entre ellas en las posiciones intermedias.
- * Cada celda transitable recibe un costo aleatorio entre 1 y 9.
+ * Cada celda transitable recibe un costo aleatorio entre 1 y 9
+ * ({@link MatrizLaberinto#MAX_COSTO}).
  */
 public final class GeneradorLaberinto {
 
     public static final int COSTO_MIN = 1;
-    public static final int COSTO_MAX = 9;
+    public static final int COSTO_MAX = MatrizLaberinto.MAX_COSTO;
 
     /** Resultado de una generación, con estadísticas útiles para el reporte. */
-    public record ResultadoGeneracion(int[][] matriz, int ciclosAbiertos,
+    public record ResultadoGeneracion(MatrizLaberinto laberinto, int ciclosAbiertos,
                                       int aristasTotales, int aristasArbol) {
     }
 
@@ -53,14 +56,13 @@ public final class GeneradorLaberinto {
     }
 
     public ResultadoGeneracion generar() {
-        int filasMatriz = 2 * filasLogicas + 1;
-        int columnasMatriz = 2 * columnasLogicas + 1;
-        int[][] matriz = new int[filasMatriz][columnasMatriz];
+        // MatrizLaberinto nace con todo en pared; solo hay que "abrir" lo transitable.
+        MatrizLaberinto lab = new MatrizLaberinto(2 * filasLogicas + 1, 2 * columnasLogicas + 1);
 
         // 1. Todas las celdas lógicas son transitables con costo aleatorio.
         for (int r = 0; r < filasLogicas; r++) {
             for (int c = 0; c < columnasLogicas; c++) {
-                matriz[2 * r + 1][2 * c + 1] = costoAleatorio();
+                lab.abrir(2 * r + 1, 2 * c + 1, costoAleatorio());
             }
         }
 
@@ -85,7 +87,7 @@ public final class GeneradorLaberinto {
         int aristasArbol = 0;
         for (Arista arista : aristas) {
             if (uf.unir(arista.a(), arista.b())) {
-                abrirPared(matriz, arista);
+                abrirPared(lab, arista);
                 aristasArbol++;
             } else {
                 descartadas.add(arista);
@@ -96,19 +98,19 @@ public final class GeneradorLaberinto {
         Collections.shuffle(descartadas, random);
         int ciclos = Math.min(ciclosExtra, descartadas.size());
         for (int i = 0; i < ciclos; i++) {
-            abrirPared(matriz, descartadas.get(i));
+            abrirPared(lab, descartadas.get(i));
         }
 
-        return new ResultadoGeneracion(matriz, ciclos, aristas.size(), aristasArbol);
+        return new ResultadoGeneracion(lab, ciclos, aristas.size(), aristasArbol);
     }
 
-    private void abrirPared(int[][] matriz, Arista arista) {
+    private void abrirPared(MatrizLaberinto lab, Arista arista) {
         int ra = arista.a() / columnasLogicas;
         int ca = arista.a() % columnasLogicas;
         int rb = arista.b() / columnasLogicas;
         int cb = arista.b() % columnasLogicas;
         // Las celdas están en (2r+1, 2c+1); la pared entre ellas queda en el punto medio.
-        matriz[ra + rb + 1][ca + cb + 1] = costoAleatorio();
+        lab.abrir(ra + rb + 1, ca + cb + 1, costoAleatorio());
     }
 
     private int costoAleatorio() {
