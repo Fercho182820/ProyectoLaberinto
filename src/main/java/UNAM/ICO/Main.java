@@ -1,17 +1,51 @@
 package UNAM.ICO;
 
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
-public class Main {
-    static void main() {
-        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
-        // to see how IntelliJ IDEA suggests fixing it.
-        IO.println(String.format("Hello and welcome!"));
+import UNAM.ICO.modelo.Celda;
+import UNAM.ICO.representacion.Laberinto;
+import UNAM.ICO.representacion.MatrizLaberinto;
+import UNAM.ICO.vista.VisualizadorAscii;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
-        for (int i = 1; i <= 5; i++) {
-            //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-            // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
-            IO.println("i = " + i);
+/** Prueba de humo de la base común: dibuja dos rutas y calcula su costo. */
+public class Main {
+
+    public static void main(String[] args) {
+        Laberinto lab = MatrizLaberinto.desdeTexto(
+                "#######",
+                "#11911#",
+                "#1###1#",
+                "#11111#",
+                "#######"
+        );
+        Celda inicio = new Celda(1, 1);
+        Celda fin = new Celda(1, 5);
+
+        List<Celda> arriba = List.of(
+                new Celda(1, 1), new Celda(1, 2), new Celda(1, 3), new Celda(1, 4), new Celda(1, 5));
+        List<Celda> abajo = List.of(
+                new Celda(1, 1), new Celda(2, 1), new Celda(3, 1), new Celda(3, 2), new Celda(3, 3),
+                new Celda(3, 4), new Celda(3, 5), new Celda(2, 5), new Celda(1, 5));
+
+        mostrar("RUTA ARRIBA", lab, inicio, fin, arriba);
+        mostrar("RUTA ABAJO", lab, inicio, fin, abajo);
+    }
+
+    private static void mostrar(String titulo, Laberinto lab, Celda inicio, Celda fin, List<Celda> ruta) {
+        System.out.println(titulo);
+        System.out.println(VisualizadorAscii.dibujar(lab, inicio, fin, new HashSet<>(ruta), Set.of()));
+        System.out.println("Pasos: " + (ruta.size() - 1) + " | Costo: " + costoRuta(lab, ruta));
+        System.out.println();
+    }
+
+    /** Suma de costos de la ruta, sin contar la celda de inicio. */
+    static int costoRuta(Laberinto lab, List<Celda> ruta) {
+        int total = 0;
+        for (int i = 1; i < ruta.size(); i++) {
+            Celda c = ruta.get(i);
+            total += lab.costo(c.fila(), c.col());
         }
+        return total;
     }
 }
