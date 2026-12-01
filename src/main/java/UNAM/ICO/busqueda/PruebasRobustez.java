@@ -23,7 +23,7 @@ public class PruebasRobustez {
         Celda ini = new Celda(1, 1);
         Celda fin = new Celda(1, 5);
 
-        for (Buscador b : new Buscador[]{new BFS(), new BFSHash(), new Dijkstra()}) {
+        for (Buscador b : new Buscador[]{new BFS(), new BFSHash(), new Dijkstra(), new AStar()}) {
             String n = b.nombre() + " | ";
             System.out.println("--- Entradas inválidas: " + b.nombre() + " ---");
             lanza(n + "laberinto null", NullPointerException.class, () -> b.buscar(null, ini, fin));

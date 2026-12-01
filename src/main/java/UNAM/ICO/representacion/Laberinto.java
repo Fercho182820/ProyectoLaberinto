@@ -12,4 +12,10 @@ public interface Laberinto {
     int costo(int fila, int col);
 
     List<Celda> vecinos (Celda actual);
+
+     /**
+      * Celdas transitables adyacentes (arriba, abajo, izquierda, derecha), en ese orden.
+      * Precondición: actual es transitable. Para una celda no transitable el resultado
+      * no está definido y depende de la representación.
+      */
 }
