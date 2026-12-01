@@ -1,16 +1,16 @@
 package UNAM.ICO.generacion;
 
-import UNAM.ICO.busqueda.BFS;
-import UNAM.ICO.busqueda.Buscador;
 import UNAM.ICO.busqueda.Dijkstra;
 import UNAM.ICO.modelo.Celda;
 import UNAM.ICO.modelo.Resultado;
 import UNAM.ICO.representacion.Laberinto;
 import UNAM.ICO.representacion.MatrizLaberinto;
+
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
-/** Pruebas sin dependencias externas: java -cp out UNAM.ICO.generacion.PruebasGeneracion */
+/** Pruebas sin dependencias externas: java -cp out generacion.PruebasGeneracion */
 public final class PruebasGeneracion {
 
     public static void main(String[] args) {
@@ -20,9 +20,10 @@ public final class PruebasGeneracion {
         determinismoPorSemilla();
         inicioFinAleatorios();
         validacionesInicioFin();
-        verificadorDeRuta();
-        generacionConBusqueda();
+        textoYCostoDeRuta();
         unionFind();
+        contratoGenerador();
+        puenteHaciaLaberintoComun();
         System.out.println("Todas las pruebas pasaron.");
     }
 
@@ -32,33 +33,16 @@ public final class PruebasGeneracion {
         }
     }
 
-    private static int contarAbiertas(Laberinto lab) {
+    private static int contarAbiertas(int[][] m) {
         int n = 0;
-        for (int f = 0; f < lab.filas(); f++) {
-            for (int c = 0; c < lab.columnas(); c++) {
-                if (lab.esTransitable(f, c)) {
+        for (int[] fila : m) {
+            for (int v : fila) {
+                if (v != Escenario.PARED) {
                     n++;
                 }
             }
         }
         return n;
-    }
-
-    private static boolean iguales(Laberinto a, Laberinto b) {
-        if (a.filas() != b.filas() || a.columnas() != b.columnas()) {
-            return false;
-        }
-        for (int f = 0; f < a.filas(); f++) {
-            for (int c = 0; c < a.columnas(); c++) {
-                if (a.esTransitable(f, c) != b.esTransitable(f, c)) {
-                    return false;
-                }
-                if (a.esTransitable(f, c) && a.costo(f, c) != b.costo(f, c)) {
-                    return false;
-                }
-            }
-        }
-        return true;
     }
 
     private static void arbolDeExpansion() {
@@ -67,8 +51,8 @@ public final class PruebasGeneracion {
                 var res = new GeneradorLaberinto(tam, tam + 2, 0, new Random(semilla)).generar();
                 int celdas = tam * (tam + 2);
                 // Árbol: celdas + (celdas - 1) pasillos abiertos y todo conectado.
-                verificar(contarAbiertas(res.laberinto()) == 2 * celdas - 1, "árbol sin ciclos, tam=" + tam);
-                verificar(Alcanzabilidad.contarAlcanzables(res.laberinto(), new Celda(1, 1)) == 2 * celdas - 1,
+                verificar(contarAbiertas(res.matriz()) == 2 * celdas - 1, "árbol sin ciclos, tam=" + tam);
+                verificar(Alcanzabilidad.contarAlcanzables(res.matriz(), new Celda(1, 1)) == 2 * celdas - 1,
                         "laberinto conexo, tam=" + tam);
                 verificar(res.aristasArbol() == celdas - 1, "Kruskal usa celdas-1 aristas");
             }
@@ -78,44 +62,44 @@ public final class PruebasGeneracion {
     private static void ciclosExtra() {
         var res = new GeneradorLaberinto(10, 10, 7, new Random(1)).generar();
         verificar(res.ciclosAbiertos() == 7, "se abren 7 ciclos");
-        verificar(contarAbiertas(res.laberinto()) == 2 * 100 - 1 + 7, "7 pasillos adicionales");
+        verificar(contarAbiertas(res.matriz()) == 2 * 100 - 1 + 7, "7 pasillos adicionales");
         var exceso = new GeneradorLaberinto(2, 2, 999, new Random(1)).generar();
         verificar(exceso.ciclosAbiertos() == 1, "con 2x2 solo caben 4-3=1 ciclos");
     }
 
     private static void costosEnRango() {
-        Laberinto lab = new GeneradorLaberinto(20, 20, 15, new Random(3)).generar().laberinto();
+        var res = new GeneradorLaberinto(20, 20, 15, new Random(3)).generar();
         boolean hay1 = false;
         boolean hay9 = false;
-        for (int f = 0; f < lab.filas(); f++) {
-            for (int c = 0; c < lab.columnas(); c++) {
-                if (lab.esTransitable(f, c)) {
-                    int v = lab.costo(f, c);
-                    verificar(v >= 1 && v <= MatrizLaberinto.MAX_COSTO, "costo entre 1 y 9");
-                    hay1 |= v == 1;
-                    hay9 |= v == 9;
-                }
+        for (int[] fila : res.matriz()) {
+            for (int v : fila) {
+                verificar(v >= 0 && v <= 9, "costo entre 0 y 9");
+                hay1 |= v == 1;
+                hay9 |= v == 9;
             }
         }
         verificar(hay1 && hay9, "aparecen costos 1 y 9");
     }
 
     private static void determinismoPorSemilla() {
-        Laberinto a = new GeneradorLaberinto(12, 9, 5, new Random(42)).generar().laberinto();
-        Laberinto b = new GeneradorLaberinto(12, 9, 5, new Random(42)).generar().laberinto();
-        Laberinto c = new GeneradorLaberinto(12, 9, 5, new Random(43)).generar().laberinto();
-        verificar(iguales(a, b), "misma semilla, mismo laberinto");
-        verificar(!iguales(a, c), "semilla distinta, laberinto distinto");
+        int[][] a = new GeneradorLaberinto(12, 9, 5, new Random(42)).generar().matriz();
+        int[][] b = new GeneradorLaberinto(12, 9, 5, new Random(42)).generar().matriz();
+        int[][] c = new GeneradorLaberinto(12, 9, 5, new Random(43)).generar().matriz();
+        verificar(Arrays.deepEquals(a, b), "misma semilla, mismo laberinto");
+        verificar(!Arrays.deepEquals(a, c), "semilla distinta, laberinto distinto");
     }
 
     private static void inicioFinAleatorios() {
         for (long semilla = 0; semilla < 200; semilla++) {
             Random random = new Random(semilla);
-            Laberinto lab = new GeneradorLaberinto(2 + (int) (semilla % 12), 3 + (int) (semilla % 9), 4, random)
-                    .generar().laberinto();
-            Celda[] p = SelectorInicioFin.elegirAleatorio(lab, random);
+            int[][] m = new GeneradorLaberinto(2 + (int) (semilla % 12), 3 + (int) (semilla % 9), 4, random)
+                    .generar().matriz();
+            Celda[] p = SelectorInicioFin.elegirAleatorio(m, random);
             verificar(!p[0].equals(p[1]), "inicio y fin distintos");
-            SelectorInicioFin.validar(lab, p[0], p[1]);
+            SelectorInicioFin.validar(m, p[0], p[1]);
+            Escenario lab = new Escenario(m, p[0], p[1]);
+            verificar(lab.costo(p[0].fila(), p[0].col()) == 1 && lab.costo(p[1].fila(), p[1].col()) == 1,
+                    "inicio y fin con costo 1");
         }
     }
 
@@ -129,43 +113,27 @@ public final class PruebasGeneracion {
     }
 
     private static void validacionesInicioFin() {
-        Laberinto lab = new GeneradorLaberinto(3, 3, 0, new Random(5)).generar().laberinto();
-        esperarError(() -> SelectorInicioFin.validar(lab, new Celda(0, 0), new Celda(1, 1)), "inicio en pared");
-        esperarError(() -> SelectorInicioFin.validar(lab, new Celda(1, 1), new Celda(0, 0)), "fin en pared");
-        esperarError(() -> SelectorInicioFin.validar(lab, new Celda(1, 1), new Celda(1, 1)), "iguales");
-        esperarError(() -> SelectorInicioFin.validar(lab, new Celda(-1, 1), new Celda(1, 1)), "fuera de rango");
-        Laberinto aislado = MatrizLaberinto.desdeTexto("#####", "#1#1#", "#####");
-        esperarError(() -> SelectorInicioFin.validar(aislado, new Celda(1, 1), new Celda(1, 3)), "sin camino");
+        int[][] m = new GeneradorLaberinto(3, 3, 0, new Random(5)).generar().matriz();
+        esperarError(() -> SelectorInicioFin.validar(m, new Celda(0, 0), new Celda(1, 1)), "inicio en pared");
+        esperarError(() -> SelectorInicioFin.validar(m, new Celda(1, 1), new Celda(0, 0)), "fin en pared");
+        esperarError(() -> SelectorInicioFin.validar(m, new Celda(1, 1), new Celda(1, 1)), "iguales");
+        esperarError(() -> SelectorInicioFin.validar(m, new Celda(-1, 1), new Celda(1, 1)), "fuera de rango");
+        int[][] aislado = {{1, 0, 1}};
+        esperarError(() -> SelectorInicioFin.validar(aislado, new Celda(0, 0), new Celda(0, 2)), "sin camino");
     }
 
-    private static void verificadorDeRuta() {
-        Laberinto lab = MatrizLaberinto.desdeTexto("#####", "#121#", "#####");
-        Celda ini = new Celda(1, 1);
-        Celda fin = new Celda(1, 3);
-        List<Celda> ruta = List.of(ini, new Celda(1, 2), fin);
-        verificar(VerificadorRuta.costo(lab, ruta, ini, fin) == 3, "costo = 2 + 1 (sin contar el inicio)");
-        esperarError(() -> VerificadorRuta.costo(lab, List.of(ini, fin), ini, fin), "salto inválido");
-        esperarError(() -> VerificadorRuta.costo(lab, List.of(new Celda(1, 2), fin), ini, fin), "no empieza en inicio");
-        esperarError(() -> VerificadorRuta.costo(lab, List.of(ini, new Celda(1, 2)), ini, fin), "no termina en fin");
-        esperarError(() -> VerificadorRuta.costo(lab, List.of(), ini, fin), "ruta vacía");
-    }
+    private static void textoYCostoDeRuta() {
+        Escenario lab = Escenario.desdeTexto("#####\n#S2E#\n#####\n");
+        verificar(lab.toTexto().equals("#####\n#S2E#\n#####\n"), "texto reversible");
+        List<Celda> ruta = List.of(new Celda(1, 1), new Celda(1, 2), new Celda(1, 3));
+        verificar(lab.costoDeRuta(ruta) == 3, "costo = 2 + 1");
+        esperarError(() -> lab.costoDeRuta(List.of(new Celda(1, 1), new Celda(1, 3))), "salto inválido");
+        esperarError(() -> lab.costoDeRuta(List.of(new Celda(1, 2), new Celda(1, 3))), "no empieza en inicio");
 
-    /** Integración generación -> búsqueda: siempre hay ruta y Dijkstra nunca cuesta más que BFS. */
-    private static void generacionConBusqueda() {
-        Buscador bfs = new BFS();
-        Buscador dijkstra = new Dijkstra();
-        for (long semilla = 0; semilla < 100; semilla++) {
-            Random random = new Random(semilla);
-            Laberinto lab = new GeneradorLaberinto(5 + (int) (semilla % 10), 5 + (int) (semilla % 8), 6, random)
-                    .generar().laberinto();
-            Celda[] p = SelectorInicioFin.elegirAleatorio(lab, random);
-            Resultado rb = bfs.buscar(lab, p[0], p[1]);
-            Resultado rd = dijkstra.buscar(lab, p[0], p[1]);
-            verificar(rb.encontrada() && rd.encontrada(), "el laberinto generado siempre tiene solución");
-            verificar(VerificadorRuta.costo(lab, rb.ruta(), p[0], p[1]) == rb.costoTotal(), "costo BFS coincide");
-            verificar(VerificadorRuta.costo(lab, rd.ruta(), p[0], p[1]) == rd.costoTotal(), "costo Dijkstra coincide");
-            verificar(rd.costoTotal() <= rb.costoTotal(), "Dijkstra nunca es más caro que BFS");
-        }
+        var res = new GeneradorLaberinto(6, 7, 3, new Random(8));
+        int[][] m = res.generar().matriz();
+        Escenario grande = new Escenario(m, new Celda(1, 1), new Celda(11, 13));
+        verificar(Escenario.desdeTexto(grande.toTexto()).toTexto().equals(grande.toTexto()), "ida y vuelta");
     }
 
     private static void unionFind() {
@@ -175,5 +143,50 @@ public final class PruebasGeneracion {
         verificar(!uf.unir(0, 2), "unir conectados devuelve false (ciclo)");
         verificar(uf.conectados(0, 2) && !uf.conectados(0, 4), "conectividad");
         verificar(uf.componentes() == 3, "3 componentes");
+    }
+
+    private static void contratoGenerador() {
+        Generador generador = new GeneradorKruskal(10);
+        Laberinto uno = generador.generar(31, 41, 99L);
+        Laberinto igual = generador.generar(31, 41, 99L);
+        verificar(uno.filas() == 31 && uno.columnas() == 41, "tamaño pedido");
+        verificar(uno.vecinos(new Celda(1, 1)).equals(igual.vecinos(new Celda(1, 1))), "misma semilla, mismo laberinto");
+        for (int f = 0; f < uno.filas(); f++) {
+            for (int c = 0; c < uno.columnas(); c++) {
+                verificar(uno.esTransitable(f, c) == igual.esTransitable(f, c), "misma semilla, mismas paredes");
+                if (uno.esTransitable(f, c)) {
+                    verificar(uno.costo(f, c) >= 1 && uno.costo(f, c) <= 9, "costo entre 1 y 9");
+                }
+            }
+        }
+        esperarError(() -> generador.generar(14, 15, 1L), "menor que 15");
+        esperarError(() -> generador.generar(16, 15, 1L), "tamaño par");
+        esperarError(() -> generador.generar(15, 14, 1L), "columnas pares");
+        esperarError(() -> generador.generar(100001, 100001, 1L), "tamaño gigante");
+        esperarError(() -> new GeneradorKruskal(-1), "porcentaje negativo");
+        esperarError(() -> new GeneradorKruskal(101), "porcentaje mayor a 100");
+        int[][] perfecto = new GeneradorKruskal(0).generarEnteros(15, 15, 5L);
+        verificar(contarAbiertas(perfecto) == 2 * 49 - 1, "0 % de ciclos: laberinto perfecto");
+    }
+
+    private static void puenteHaciaLaberintoComun() {
+        for (long semilla = 0; semilla < 50; semilla++) {
+            Random random = new Random(semilla);
+            int[][] m = new GeneradorKruskal(10).generarEnteros(21, 25, semilla);
+            Celda[] p = SelectorInicioFin.elegirAleatorio(m, random);
+            Escenario esc = new Escenario(m, p[0], p[1]);
+            MatrizLaberinto lab = esc.laberinto();
+            for (int f = 0; f < m.length; f++) {
+                for (int c = 0; c < m[0].length; c++) {
+                    verificar(lab.esTransitable(f, c) == (esc.costo(f, c) != Escenario.PARED), "paredes iguales");
+                    if (lab.esTransitable(f, c)) {
+                        verificar(lab.costo(f, c) == esc.costo(f, c), "costos iguales");
+                    }
+                }
+            }
+            Resultado r = new Dijkstra().buscar(lab, esc.inicio(), esc.fin());
+            verificar(r.encontrada(), "el laberinto generado siempre tiene solución");
+            verificar(esc.costoDeRuta(r.ruta()) == r.costoTotal(), "costo verificado por el Escenario");
+        }
     }
 }

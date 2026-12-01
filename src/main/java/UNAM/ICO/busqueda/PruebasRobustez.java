@@ -5,6 +5,7 @@ import UNAM.ICO.modelo.Resultado;
 import UNAM.ICO.representacion.Laberinto;
 import UNAM.ICO.representacion.MatrizLaberinto;
 import UNAM.ICO.vista.VisualizadorAscii;
+import java.util.List;
 
 /** Intenta "romper" el código con entradas inválidas o extremas. Imprime PASA / FALLA por caso. */
 public class PruebasRobustez {
@@ -14,11 +15,11 @@ public class PruebasRobustez {
 
     public static void main(String[] args) {
         Laberinto base = MatrizLaberinto.desdeTexto(
-                "#######",
-                "#11911#",
-                "#1###1#",
-                "#11111#",
-                "#######"
+            "#######",
+            "#11911#",
+            "#1###1#",
+            "#11111#",
+            "#######"
         );
         Celda ini = new Celda(1, 1);
         Celda fin = new Celda(1, 5);
@@ -91,7 +92,7 @@ public class PruebasRobustez {
                 grande.abrir(f, c, 1);
             }
         }
-        for (Buscador b : new Buscador[]{new BFS(), new BFSHash()}) {
+        for (Buscador b : new Buscador[]{new BFS(), new BFSHash(), new Dijkstra(), new AStar()}) {
             Resultado g = b.buscar(grande, new Celda(0, 0), new Celda(1000, 1000));
             espera(b.nombre() + " | 1001x1001 abierto: ruta de 2000 pasos, costo 2000 (" + String.format("%.0f", g.tiempoMs()) + " ms)",
                     g.encontrada() && g.longitudRuta() == 2001 && g.costoTotal() == 2000);

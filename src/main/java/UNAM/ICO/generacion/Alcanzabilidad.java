@@ -1,35 +1,38 @@
 package UNAM.ICO.generacion;
 
 import UNAM.ICO.modelo.Celda;
-import UNAM.ICO.representacion.Laberinto;
+
 import java.util.ArrayDeque;
 import java.util.Deque;
 
 /**
  * Utilidad propia de generacion/ para comprobar conectividad con un BFS simple,
- * sin depender del paquete busqueda/. Solo usa la interfaz {@link Laberinto},
- * así que funciona con cualquier representación.
+ * sin depender del paquete busqueda/.
  */
 public final class Alcanzabilidad {
+
+    private static final int[][] MOVIMIENTOS = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
     private Alcanzabilidad() {
     }
 
     /** Cuántas celdas transitables se pueden alcanzar desde 'origen' (incluida ella). */
-    public static int contarAlcanzables(Laberinto lab, Celda origen) {
-        return recorrer(lab, origen, null);
+    public static int contarAlcanzables(int[][] matriz, Celda origen) {
+        return recorrer(matriz, origen, null);
     }
 
-    public static boolean hayCamino(Laberinto lab, Celda origen, Celda destino) {
-        return recorrer(lab, origen, destino) < 0;
+    public static boolean hayCamino(int[][] matriz, Celda origen, Celda destino) {
+        return recorrer(matriz, origen, destino) < 0;
     }
 
     /** Devuelve -1 si encontró 'destino'; si no, la cantidad de celdas visitadas. */
-    private static int recorrer(Laberinto lab, Celda origen, Celda destino) {
-        if (!lab.esTransitable(origen.fila(), origen.col())) {
+    private static int recorrer(int[][] matriz, Celda origen, Celda destino) {
+        int filas = matriz.length;
+        int columnas = matriz[0].length;
+        if (!transitable(matriz, origen.fila(), origen.col())) {
             return 0;
         }
-        boolean[][] visitada = new boolean[lab.filas()][lab.columnas()];
+        boolean[][] visitada = new boolean[filas][columnas];
         Deque<Celda> cola = new ArrayDeque<>();
         cola.add(origen);
         visitada[origen.fila()][origen.col()] = true;
@@ -40,13 +43,19 @@ public final class Alcanzabilidad {
             if (actual.equals(destino)) {
                 return -1;
             }
-            for (Celda vecino : lab.vecinos(actual)) {
-                if (!visitada[vecino.fila()][vecino.col()]) {
-                    visitada[vecino.fila()][vecino.col()] = true;
-                    cola.add(vecino);
+            for (int[] mov : MOVIMIENTOS) {
+                int f = actual.fila() + mov[0];
+                int c = actual.col() + mov[1];
+                if (transitable(matriz, f, c) && !visitada[f][c]) {
+                    visitada[f][c] = true;
+                    cola.add(new Celda(f, c));
                 }
             }
         }
         return visitadas;
+    }
+
+    private static boolean transitable(int[][] matriz, int f, int c) {
+        return f >= 0 && f < matriz.length && c >= 0 && c < matriz[0].length && matriz[f][c] != Escenario.PARED;
     }
 }

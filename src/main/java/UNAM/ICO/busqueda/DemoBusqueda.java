@@ -2,22 +2,22 @@ package UNAM.ICO.busqueda;
 
 import UNAM.ICO.modelo.Celda;
 import UNAM.ICO.modelo.Resultado;
+import UNAM.ICO.representacion.GrafoLaberinto;
 import UNAM.ICO.representacion.Laberinto;
 import UNAM.ICO.representacion.MatrizLaberinto;
 import UNAM.ICO.vista.VisualizadorAscii;
 import java.util.HashSet;
-import UNAM.ICO.representacion.GrafoLaberinto;
 
 /** Prueba manual de los buscadores (no toca el Main compartido). */
 public class DemoBusqueda {
 
     public static void main(String[] args) {
         Laberinto lab = MatrizLaberinto.desdeTexto(
-                "#######",
-                "#11911#",
-                "#1###1#",
-                "#11111#",
-                "#######"
+            "#######",
+            "#11911#",
+            "#1###1#",
+            "#11111#",
+            "#######"
         );
         Celda inicio = new Celda(1, 1);
         Celda fin = new Celda(1, 5);
@@ -27,11 +27,11 @@ public class DemoBusqueda {
         Resultado aestrella = probar(new AStar(), lab, inicio, fin);
 
         System.out.println("=== Comparación ===");
-        System.out.printf("%-14s | pasos %d | costo %2d | explorados %d%n", bfs.algoritmo(),
+        System.out.printf("%-16s | pasos %d | costo %2d | explorados %d%n", bfs.algoritmo(),
                 bfs.longitudRuta() - 1, bfs.costoTotal(), bfs.celdasExploradas());
-        System.out.printf("%-14s | pasos %d | costo %2d | explorados %d%n", dijkstra.algoritmo(),
+        System.out.printf("%-16s | pasos %d | costo %2d | explorados %d%n", dijkstra.algoritmo(),
                 dijkstra.longitudRuta() - 1, dijkstra.costoTotal(), dijkstra.celdasExploradas());
-        System.out.printf("%-14s | pasos %d | costo %2d | explorados %d%n", aestrella.algoritmo(),
+        System.out.printf("%-16s | pasos %d | costo %2d | explorados %d%n", aestrella.algoritmo(),
                 aestrella.longitudRuta() - 1, aestrella.costoTotal(), aestrella.celdasExploradas());
         System.out.println();
 
@@ -51,9 +51,9 @@ public class DemoBusqueda {
 
         // Laberinto sin conexión entre inicio y fin
         Laberinto aislado = MatrizLaberinto.desdeTexto(
-                "#####",
-                "#1#1#",
-                "#####"
+            "#####",
+            "#1#1#",
+            "#####"
         );
         probar(new AStar(), aislado, new Celda(1, 1), new Celda(1, 3));
     }

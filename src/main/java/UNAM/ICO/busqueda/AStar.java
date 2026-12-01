@@ -24,7 +24,7 @@ public class AStar implements Buscador {
 
     private final Heuristica heuristica;
 
-    /** A* con la distancia como heurística. */
+    /** A* con la distancia en línea recta como heurística. */
     public AStar() {
         this(new HeuristicaEuclidiana());
     }
